@@ -41,9 +41,14 @@ button.cat.on{background:#eaf8ff;color:#06223a;border-color:#eaf8ff;box-shadow:n
 #tray button.on::before{content:none}
 .page::before{color:#5fd0e6;font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.1em}
 #open{font-size:12px;font-weight:500;background:none;border:1px solid #6fb9d8;box-shadow:none}
+#open{left:auto;right:8px;top:4px;bottom:auto;transform:none}#open:hover,#open:active{transform:none}
+#free{position:fixed;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:8px;z-index:5}
+#free button,#free a{font:13px system-ui,sans-serif;margin:0;padding:9px 16px;border-radius:6px;border:1px solid #6fb9d8;background:#06223ad9;color:#fff;text-decoration:none}
+#free a{background:#0f7f9f;border-color:#19b3b8}
 </style></head><body>
 <canvas id="sea" width="480" height="270"></canvas>
-<button id="open">☰ Menu</button><div id="name">Ocean View</div><div id="tray"></div>
+<div id="tray"></div>
+<div id="free"><button id="rain">Rain</button><a href="https://shalina65.gumroad.com/l/ccxslv" target="_blank" rel="noopener">🖥 Get the full wallpaper</a></div>
 <script>
 // ===== 1. THE SCREEN: a tiny picture, stretched big, makes pixel art =====
 let W=480, H=270;
@@ -80,12 +85,8 @@ const KINDS={
 };
 function swimmer(type){const k=KINDS[type],a=rand(0,6.3),x=rand(50,W-50),y=rand(40,H-40),n=14,gap=k.len/(n-1);
   return{k,type,x,y,a,turn:0,fear:0,phase:rand(0,6),gap,pts:Array.from({length:n},(_,i)=>[x-Math.cos(a)*gap*i,y-Math.sin(a)*gap*i])}}
-const SEASONS={
- Spring:{fish:['dolphin','angel','angel','angel','clown','clown','clown','gold','gold','gold'],big:[1,0],bits:['#ffc4da','#ffe8f1']},
- Summer:{fish:['shark','tang','tang','tang','clown','clown','gold','gold','gold','angel'],big:[1,1],bits:['#fff6b0','#ffffff']},
- Autumn:{fish:['salmon','salmon','salmon','salmon','lion','lion','mackerel','mackerel','mackerel'],big:[1,0],bits:['#e98a2e','#b8481f']},
- Winter:{fish:['narwhal','ice','ice','ice','ice','mackerel','mackerel','mackerel'],big:[0,1],bits:['#ffffff','#cfeaff']}};
-let season=['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Autumn','Autumn','Autumn','Winter'][new Date().getMonth()];
+const SEASONS={Spring:{fish:['dolphin','angel','angel','angel','clown','clown','clown','gold','gold','gold'],big:[1,0],bits:['#ffc4da','#ffe8f1']}};
+let season='Spring';
 let fish=SEASONS[season].fish.map(swimmer);
 
 function steer(o,dt,margin){
@@ -151,10 +152,7 @@ function drop(x,y,power){const i=clamp(x>>1,2,RW-3)+clamp(y>>1,2,RH-3)*RW;now[i]
 function ripple(){for(let y=1;y<RH-1;y++)for(let x=1;x<RW-1;x++){const i=x+y*RW;old[i]=((now[i-1]+now[i+1]+now[i-RW]+now[i+RW])/2-old[i])*.965}[now,old]=[old,now]}
 
 // ===== 5. THE SEA ITSELF: deep colour blends plus moving light =====
-const SEAS={'Ocean blue':['#052443','#07355c','#0a4a76','#0f618c','#197b9f','#2b97ae'],Turquoise:['#04393f','#065560','#0a7480','#12929a','#27b0ad','#52ccbc'],
- Emerald:['#06301f','#0a472e','#106040','#1b7a52','#2f9668','#55b583'],Twilight:['#1b1244','#2c1c60','#45287a','#67398c','#944f96','#c46f9a'],
-'Crystal clear':['#0a6fa6','#1190bd','#1fb0d0','#45cbdc','#7fe2e4','#e8fffa'],
- Arctic:['#173a52','#24536f','#38708c','#568fa8','#7fb0c4','#b2d6df'],Abyss:['#010713','#030d20','#06162f','#0a2242','#113158','#1c4470']};
+const SEAS={'Ocean blue':['#052443','#07355c','#0a4a76','#0f618c','#197b9f','#2b97ae']};
 for(const k in SEAS)SEAS[k]=SEAS[k].map(hex);
 let sea=season=='Summer'?'Crystal clear':'Ocean blue',weather='Clear',time='Day',waves=1;
 // the sandy floor with coral, drawn once and then seen through the water
@@ -230,51 +228,10 @@ function startSound(){ac=new AudioContext();master=ac.createGain();master.connec
   const lfo=ac.createOscillator(),depth=ac.createGain();lfo.frequency.value=.13;depth.gain.value=.35;lfo.connect(depth);depth.connect(surfGain.gain);lfo.start()}   // waves breathing in and out
 function blip(from,to,len,vol){const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.frequency.setValueAtTime(from,n);o.frequency.exponentialRampToValueAtTime(to,n+len);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(g);g.connect(master);o.start();o.stop(n+len)}
 let soundOn=false;
-const tray=document.getElementById('tray'),groups={},pages={};let view='Desktop';
-const SPOTS={Season:'top:6px;left:calc(50% - 123px)',Weather:'top:6px;left:calc(50% - 39px)',Colour:'top:6px;left:calc(50% + 45px)',
- Light:'left:5px;top:28%',Sound:'left:5px;top:43%',Fish:'left:5px;top:58%',Style:'right:5px;top:28%','Show / hide':'right:5px;top:43%',Clock:'right:5px;top:58%',View:'right:5px;bottom:8px'};
-const isNarrow=()=>innerWidth<600;
-// the sea keeps one size whether the menu is open or closed; buttons live in the space around it
-function fit(){const n=isNarrow(),full=view=='Full screen';document.body.classList.toggle('full',full);
-  const t=full?0:36,b=full?0:n?236:106,s=full||n?0:78;
-  Object.assign(cv.style,{left:s+'px',top:t+'px',width:'calc(100% - '+2*s+'px)',height:(innerHeight-t-b)+'px'});
-  Object.assign(tray.style,{left:(n?6:80)+'px',right:(n?6:80)+'px',height:(n?108:56)+'px',bottom:(n?44:46)+'px'});
-  const names=['Season','Weather','Colour','Light','Sound','Fish','Style','Show / hide','Clock','View'];
-  names.forEach((name,i)=>{const e=pages[name]?.tab;if(!e)return;
-    const st=e.style;st.left=st.right=st.top=st.bottom='auto';
-    if(n){st.left='calc(50% + '+((i%5)*74-183)+'px)';st.bottom=(i<5?192:158)+'px'}
-    else if(i<3){st.top='3px';st.right=(6+(2-i)*76)+'px'}
-    else if(i<6){st.left='4px';st.top=(30+(i-3)*13)+'%'}
-    else if(i<9){st.right='4px';st.top=(30+(i-6)*13)+'%'}
-    else{st.right='4px';st.bottom='8px'}})}
-document.getElementById('open').onclick=()=>{document.body.classList.toggle('open');fit()};
-function page(tab){if(pages[tab])return pages[tab];const b=document.createElement('button'),p=document.createElement('div');b.textContent=tab;b.className='cat';b.style.cssText=SPOTS[tab];p.className='page';document.body.appendChild(b);p.dataset.title=tab;tray.appendChild(p);
-  b.onclick=()=>{for(const k in pages){pages[k].className='page';pages[k].tab.classList.remove('on')}p.className='page on';b.classList.add('on')};p.tab=b;pages[tab]=p;if(Object.keys(pages).length==1)b.onclick();return p}
-function group(tab,names,current,pick){const box=page(tab);
-  const list=names.map(n=>{const b=document.createElement('button');b.textContent=n;if(n==current)b.className='on';box.appendChild(b);
-    b.onclick=()=>{list.forEach(x=>x.className=x==b?'on':'');pick(n)};return b});groups[tab]=list}
-group('Season',Object.keys(SEASONS),season,n=>{season=n;fish=SEASONS[n].fish.map(swimmer);setSea(n=='Summer'?'Crystal clear':sea=='Crystal clear'?'Ocean blue':sea)});
-group('Weather',['Clear','Cloudy','Rain','Storm','Snow','Fog'],weather,n=>{weather=n;raining=n=='Rain'||n=='Storm';waves={Storm:2.1,Rain:1.3,Fog:.5,Snow:.7}[n]||1});
-group('Colour',Object.keys(SEAS),sea,n=>sea=n);
-function setSea(n){sea=n;groups['Colour']?.forEach(b=>b.className=b.textContent==n?'on':'')}
-group('Light',['Day','Sunset','Night'],time,n=>{time=n;night=n=='Night'});
-group('Sound',['Off','On'],'Off',n=>{soundOn=n=='On';if(soundOn&&!ac)startSound();if(ac)soundOn?ac.resume():ac.suspend()});
-let removing=false;
-group('Fish',['+ Add','− Reduce','Choose to remove'],'',n=>{removing=n=='Choose to remove';
-  if(n=='+ Add'&&fish.length<30){const s=SEASONS[season].fish;fish.push(swimmer(s[1+fish.length%(s.length-1)]))}
-  if(n=='− Reduce'){if(fish.length)fish.splice(Math.random()*fish.length|0,1);little.length=Math.max(0,little.length-6);if(!little.length)show['Little fish']=false}});
-let flash=0;
-let look='Pixel',zone='My time';
-const ZONES={'My time':undefined,London:'Europe/London',Dubai:'Asia/Dubai',India:'Asia/Kolkata',Manila:'Asia/Manila',Tokyo:'Asia/Tokyo',Sydney:'Australia/Sydney','New York':'America/New_York','Los Angeles':'America/Los_Angeles'};
-const timeNow=()=>new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:ZONES[zone]}).format(new Date());
-const show={};
-const items=['Big fish','Little fish','Sardines','Turtle','Manta','Jellyfish','Bubbles','Coral','Wave foam','Deep shadows','Specks','Clock'];
-group('Style',['Pixel','3D clear'],look,n=>{look=n;sizeCanvas();makeBed()});
-for(const n of items){show[n]=true;const b=document.createElement('button');b.textContent=n;b.className='on';page('Show / hide').appendChild(b);
-  b.onclick=()=>{show[n]=!show[n];b.className=show[n]?'on':'';if(n=='Coral')makeBed()}}
-group('Clock',Object.keys(ZONES),zone,n=>zone=n);
-group('View',['Desktop','Full screen'],view,n=>{view=n;screenSize();
-  try{if(n=='Full screen')document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()}catch(e){}});
+const groups={},look='Pixel',zone='My time',removing=false,show={};let view='Full screen',flash=0;
+for(const n of ['Big fish','Little fish','Sardines','Turtle','Manta','Jellyfish','Bubbles','Coral','Wave foam','Deep shadows','Specks','Clock'])show[n]=true;
+const timeNow=()=>new Date().toTimeString().slice(0,5),isNarrow=()=>innerWidth<600;
+function fit(){cv.style.height=innerHeight+'px'}
 // Desktop = landscape picture. Full screen = the picture takes the shape of your device.
 function screenSize(){let w=480,hh=270;if(view=='Full screen'){const a=innerWidth/innerHeight;if(a<1){w=270;hh=Math.round(270/a)}else w=Math.round(270*a)}
   if(w!=W||hh!=H){const sx=w/W,sy=hh/H;W=w;H=hh;img=ctx.createImageData(W,H);out=new Uint32Array(img.data.buffer);water=new Uint32Array(W*H);life=new Uint32Array(W*H);bed=new Uint32Array(W*H);
@@ -283,63 +240,13 @@ function screenSize(){let w=480,hh=270;if(view=='Full screen'){const a=innerWidt
     for(const s of specks){s[0]*=sx;s[1]*=sy}makeBed()}fit()}
 function sizeCanvas(){const k=look=='Pixel'?1:3;cv.width=W*k;cv.height=H*k;cv.style.imageRendering=k==1?'pixelated':'auto'}
 addEventListener('resize',screenSize);
+document.getElementById('rain').onclick=e=>{raining=!raining;weather=raining?'Rain':'Clear';e.target.textContent=raining?'Stop rain':'Rain'};
 const DIGITS=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
-function clock(){const s=timeNow().replace(':','');const low=!isNarrow();let x=low?8:W-42;const top=low?H-18:8;
+function clock(){const s=timeNow().replace(':','');let x=Math.round((W-37)/2);const top=8;
   [...s].forEach((ch,n)=>{[...DIGITS[ch]].forEach((b,i)=>{if(b=='1'){const X=x+(i%3)*2,Y=top+(i/3|0)*2;for(const[a,c]of[[0,0],[1,0],[0,1],[1,1]])out[(Y+c)*W+X+a]=hex('#e8fbff')}});x+=8;if(n==1)x+=5})}
 const specks=Array.from({length:70},()=>[rand(0,W),rand(0,H),rand(0,6)]);
 
-// ===== 3D CLEAR LOOK: same swimmers, drawn smooth with light, shade and soft shadows =====
-const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');
-const css=(c,a=1)=>`rgba(${c&255},${c>>8&255},${c>>16&255},${a})`;
-function blob(x,y,rx,ry,a,dark,light){const g=ctx.createRadialGradient(x-rx*.3,y-ry*.4,0,x,y,Math.max(rx,ry));g.addColorStop(0,light);g.addColorStop(1,dark);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,a,0,7);ctx.fill()}
-function shadow(x,y,rx,ry,a){ctx.fillStyle='rgba(0,20,35,.22)';ctx.filter='blur(6px)';ctx.beginPath();ctx.ellipse(x+9,y+14,rx,ry,a,0,7);ctx.fill();ctx.filter='none'}
-function poly(c,...p){ctx.fillStyle=c;ctx.beginPath();p.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.fill()}
-function curve(pts){const n=pts.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];ctx.beginPath();ctx.moveTo(...m(pts[n-1],pts[0]));for(let i=0;i<n;i++)ctx.quadraticCurveTo(...pts[i],...m(pts[i],pts[(i+1)%n]));ctx.closePath()}
-function soft(c,pts){ctx.fillStyle=c;curve(pts);ctx.fill()}
-function fish3d(f){const k=f.k,n=f.pts.length-1,p=f.pts.map((q,i)=>{const a=f.pts[Math.max(0,i-1)],b=f.pts[Math.min(n,i+1)],L=Math.hypot(a[0]-b[0],a[1]-b[1])||1,
-    fx=(a[0]-b[0])/L,fy=(a[1]-b[1])/L,s=i/n,wv=Math.sin(f.phase-i*.55)*s*s*k.fat*.75;
-    return{x:q[0]-fy*wv,y:q[1]+fx*wv,fx,fy,w:k.fat*Math.pow(Math.sin(Math.PI*(.13+s*.8)),.8)*(1-s*.5)}});
-  const at=(i,side,back=0)=>[p[i].x-p[i].fy*side-p[i].fx*back,p[i].y+p[i].fx*side-p[i].fy*back];
-  shadow(p[6].x,p[6].y,k.len*.42,k.fat*.65,Math.atan2(p[6].fy,p[6].fx));
-  const fin=css(k.col[0],.5),flap=Math.sin(f.phase*.9)*k.fat*.3,sw=Math.sin(f.phase-n*.55-1)*k.fat*.35;
-  for(const s of[-1,1]){soft(fin,[at(3,s*k.fat*.6),at(4,s*(k.fat*1.6+flap)),at(7,s*(k.fat*1.7+flap),k.len*.05),at(6,s*k.fat*.5)]);
-    soft(fin,[at(n-1,0),at(n,s*k.fat*.55+sw,k.len*.1),at(n,s*k.fat+sw,k.len*.26),at(n,sw,k.len*.13)])}
-  const outline=[at(0,0,-k.fat*.55),...p.map((q,i)=>at(i,q.w)),...p.map((q,i)=>at(i,-q.w)).reverse()];
-  soft(css(k.col[0]),outline);ctx.save();curve(outline);ctx.clip();
-  // markings as round soft patches that wrap the body
-  for(let i=0;i<=n;i+=.5){const a=Math.floor(i),b=Math.min(n,a+1),u=i-a,c=k.paint(i/n,0);if(!c)continue;
-    blob(p[a].x+(p[b].x-p[a].x)*u,p[a].y+(p[b].y-p[a].y)*u,k.len/n*.7,p[a].w*1.3,Math.atan2(p[a].fy,p[a].fx),css(k.col[c]),css(k.col[c]))}
-  // rounded body: darker toward both sides, a gentle light along the back
-  ctx.lineJoin=ctx.lineCap='round';
-  for(const[wd,al]of[[1.25,.1],[.8,.13],[.4,.16]]){ctx.strokeStyle=`rgba(4,20,45,${al})`;ctx.lineWidth=k.fat*wd;curve(outline);ctx.stroke()}
-  for(const[wd,al]of[[1,.07],[.55,.09],[.22,.1]]){ctx.strokeStyle=`rgba(255,250,235,${al})`;ctx.lineWidth=k.fat*wd;ctx.beginPath();for(let i=1;i<n-2;i++)ctx.lineTo(...at(i,-p[i].w*.15));ctx.stroke()}
-  ctx.restore();
-  soft(css(shade(k.col[0],.75),.8),[at(4,0),at(6,k.fat*.12),at(10,0),at(6,-k.fat*.12)]);
-  for(const s of[-1,1]){const e=at(1,s*p[1].w*.68),r=Math.max(.8,k.fat*.13);blob(e[0],e[1],r,r,0,'#06121e','#122536')}}
-function smooth3d(dt,t,big,turtleOn,mantaOn){octx.putImageData(img,0,0);ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,cv.width,cv.height);ctx.setTransform(3,0,0,3,0,0);
-  if(show.Coral&&sea=='Crystal clear'){ctx.lineCap='round';for(const q of CORALS){const x=q.x*W,y=q.y*H,s=q.s;ctx.globalAlpha=.8;blob(x+4,y+6,13*s,9*s,0,'rgba(0,40,50,0)','rgba(0,40,50,.35)');
-    if(q.t==0){for(let i=0;i<9;i++){const a=i*.7;blob(x+Math.cos(a)*6*s,y+Math.sin(a)*6*s,5*s,5*s,0,q.c,'#ffd9cf')}blob(x,y,6*s,6*s,0,q.c,'#ffe6dc')}
-    else for(let i=0;i<6;i++){const a=i*1.05+q.t+Math.sin(t*.8+i)*.05,mx=x+Math.cos(a)*8*s,my=y+Math.sin(a)*8*s;ctx.strokeStyle=q.c;ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(mx,my,x+Math.cos(a+.35)*16*s,y+Math.sin(a+.35)*16*s);ctx.moveTo(mx,my);ctx.lineTo(x+Math.cos(a-.3)*13*s,y+Math.sin(a-.3)*13*s);ctx.stroke()}ctx.globalAlpha=1}}
-  if(show['Little fish'])for(const f of little.slice(0,sea=='Crystal clear'?70:25)){const c=TINY[f.g],ux=Math.cos(f.a),uy=Math.sin(f.a);blob(f.x,f.y,3.6,1.4,f.a,css(shade(c,.7)),css(c));
-    soft(css(c,.7),[[f.x-ux*3,f.y-uy*3],[f.x-ux*6-uy*2,f.y-uy*6+ux*2],[f.x-ux*5,f.y-uy*5],[f.x-ux*6+uy*2,f.y-uy*6-ux*2]])}
-  if(show.Sardines)for(const s of shoal)blob(s.x,s.y,4,1.1,Math.atan2(s.vy,s.vx),'#5f93b5','#cfe6f0');
-  big.forEach(fish3d);
-  if(turtleOn){const q=turtle,b=Math.sin(t*(2.6+q.fear*8)),L=(a,c)=>local(q,a,c);shadow(q.x,q.y,19,15,q.a);
-    for(const s of[-1,1]){soft('#679e5c',[L(10,s*7),L(9+b*5,s*19),L(1+b*9,s*29),L(-3+b*7,s*24),L(1,s*9)]);soft('#5c8f54',[L(-9,s*6),L(-17-b*3,s*15),L(-22-b*3,s*13),L(-15,s*3)])}
-    soft('#77ad66',[L(11,-4),L(19,-5.5),L(25,0),L(19,5.5),L(11,4)]);for(const s of[-1,1])blob(...L(20,s*3.2),1,1,0,'#08160c','#08160c');
-    blob(q.x,q.y,16,12.5,q.a,'#4a3b1a','#a9954f');ctx.strokeStyle='rgba(50,38,12,.45)';ctx.lineWidth=.8;
-    for(const[a,c]of[[0,0],[8,0],[-8,0],[4,7],[4,-7],[-5,7],[-5,-7]]){curve([0,1,2,3,4,5].map(i=>L(a+Math.cos(i*1.047)*4.2,c+Math.sin(i*1.047)*3.8)));ctx.stroke()}}
-  if(mantaOn){const m=manta,fl=Math.sin(t*1.7),L=(a,c)=>local(m,a,c);shadow(m.x,m.y,22,26,m.a);
-    const wing=[L(22,6),L(10,18),L(-2-fl*4,32),L(-10-fl*7,45+fl*5),L(-12,24),L(-18,7),L(-24,0),L(-18,-7),L(-12,-24),L(-10-fl*7,-45-fl*5),L(-2-fl*4,-32),L(10,-18),L(22,-6),L(19,0)];
-    soft('#2c4a70',wing);ctx.save();curve(wing);ctx.clip();blob(m.x,m.y,24,30,m.a,'rgba(20,40,70,0)','rgba(120,165,205,.45)');ctx.restore();
-    for(const s of[-1,1]){soft('#3d5f88',[L(19,s*4),L(28,s*5),L(29,s*8),L(19,s*8)]);blob(...L(16,s*8),1.1,1.1,0,'#06121e','#06121e')}
-    ctx.strokeStyle='#2c4a70';ctx.lineWidth=1.2;ctx.beginPath();for(let i=0;i<28;i++)ctx.lineTo(...L(-22-i*1.5,Math.sin(t*3-i*.25)*i*.12));ctx.stroke()}
-  if(show.Jellyfish)for(const j of jellies){const beat=Math.sin(t*2.2+j.p),r=10+beat*1.4;ctx.strokeStyle=j.c+'77';ctx.lineWidth=.9;
-    for(let k=-3;k<=3;k++){ctx.beginPath();for(let i=0;i<10;i++)ctx.lineTo(j.x+k*2.3+Math.sin(t*2.5-i*.7+k)*i*.35,j.y+i*3);ctx.stroke()}blob(j.x,j.y-r*.25,r,r*.75,0,j.c+'55',j.c+'cc')}
-  if(show.Bubbles){ctx.lineWidth=.6;ctx.strokeStyle='rgba(225,250,255,.4)';for(const b of bubbles){ctx.beginPath();ctx.arc(b.x+Math.sin(t*1.5+b.p)*3,b.y,b.r*.8,0,7);ctx.stroke()}}
-  for(const f of floaters.slice(0,weather=='Snow'?60:14)){f.y+=dt*(weather=='Snow'?18:4);f.x+=dt*5;if(f.y>H)f.y=0;if(f.x>W)f.x=0;const c=weather=='Snow'?'#eef8ff':SEASONS[season].bits[0];blob(f.x,f.y,1.8,1.3,f.p,c,c)}
-  if(show.Clock){ctx.font='600 15px system-ui';ctx.textAlign=isNarrow()?'right':'left';ctx.fillStyle='#f2fdff';ctx.shadowColor='#0008';ctx.shadowBlur=6;ctx.fillText(timeNow(),isNarrow()?W-10:8,isNarrow()?20:H-8);ctx.shadowBlur=0}}
-
+const off=document.createElement('canvas');
 // ===== 7. THE LOOP: move everything, draw it, repeat =====
 let last=0,step=0;
 function frame(ms){const dt=clamp((ms-last)/1000,0,.05),t=ms/1000;last=ms;
@@ -371,6 +278,6 @@ function frame(ms){const dt=clamp((ms-last)/1000,0,.05),t=ms/1000;last=ms;
   if(time=='Sunset')for(let i=0;i<W*H;i++)mix(i,hex('#ff8a4a'),.1+.18*(1-(i/W|0)/H));
   if(flash>.1)for(let i=0;i<W*H;i++)mix(i,hex('#eef4ff'),flash*.5);
   if(nightAmount>.5&&show.Specks)for(const s of specks)out[(clamp(s[1]|0,0,H-1))*W+clamp((s[0]+Math.sin(t*.7+s[2])*4)|0,0,W-1)]=hex('#8dffe0');
-  if(look=='Pixel'){if(show.Clock)clock();ctx.putImageData(img,0,0)}else smooth3d(dt,t,big,turtleOn,mantaOn);requestAnimationFrame(frame)}
-makeBed();fit();requestAnimationFrame(frame);
-</script></body></html>
+  if(look=='Pixel'){if(show.Clock)clock();ctx.putImageData(img,0,0)}requestAnimationFrame(frame)}
+makeBed();screenSize();requestAnimationFrame(frame);
+</script><script>view='Full screen';screenSize();</script></body></html>
